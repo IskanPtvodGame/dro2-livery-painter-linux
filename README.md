@@ -12,7 +12,7 @@ Since **DRO2 Livery Painter** is written in Python (`PySide6` + `PyTorch`), atte
 Instead of fighting Windows libraries in Proton, you can unpack the app once via the installer and then run it directly on native Linux—this way, it launches instantly and takes full advantage of your NVIDIA GPU (CUDA).
 
 ### Step 1. Unpack files from the installer
-1. Download the official `.exe` installer for *DRO2 Livery Painter* (https://github.com)
+1. Download the official `.exe` installer for *DRO2 Livery Painter* ([DRO2 Livery Painter](https://github.com/CarXTechnologies/DRO2-livery-painter))
 2. Run it via **Steam** (as a non-Steam game with Proton) or **Faugus Launcher**.
 3. Complete the installation (leave the installation path inside the prefix at its default) and close the app window.
 
@@ -84,7 +84,7 @@ During unpacking via Wine/Proton, the installer might complain about "outdated d
 Чтобы не бороться с Windows-библиотеками в Proton, программу можно один раз распаковать через установщик, а затем запускать напрямую в нативном Linux - так она работает мгновенно и полноценно использует видеокарту NVIDIA (CUDA).
 
 ### Шаг 1. Распаковка файлов из установщика
-1. Скачайте официальный `.exe` установщик *DRO2 Livery Painter* (https://github.com)
+1. Скачайте официальный `.exe` установщик *DRO2 Livery Painter* ([DRO2 Livery Painter](https://github.com/CarXTechnologies/DRO2-livery-painter))
 2. Запустите его через **Steam** (как стороннюю игру с Proton) или **Faugus Launcher**.
 3. Пройдите установку до конца (путь внутри префикса оставьте по умолчанию) и закройте окно программы.
 
