@@ -50,21 +50,22 @@ python -m venv ~/dro2_venv && \
 
 ```bash
 bash -c '
-  mkdir -p ~/.local/share/applications
-  ICON_PATH=$(find ~/DRO2_Livery_Painter/assets -maxdepth 2 -type f \( -iname "*.png" -o -iname "*.svg" -o -iname "*.ico" \) | head -n 1)
-  cat <<EOF > ~/.local/share/applications/dro2-livery-painter.desktop
-  [Desktop Entry]
-  Type=Application
-  Name=DRO2 Livery Painter
-  Comment=Генератор ливрей для CarX Drift Racing Online 2
-  Exec=$HOME/dro2_venv/bin/python $HOME/DRO2_Livery_Painter/livery_app.py
-  Path=$HOME/DRO2_Livery_Painter
-  Icon=${ICON_PATH:-applications-graphics}
-  Terminal=false
-  Categories=Graphics;Utility;
-  EOF
-  update-desktop-database ~/.local/share/applications/ 2>/dev/null || true
-  '
+mkdir -p ~/.local/share/applications
+ICON_PATH=$(find ~/DRO2_Livery_Painter/assets -maxdepth 2 -type f \( -iname "*.png" -o -iname "*.svg" -o -iname "*.ico" \) | head -n 1)
+cat <<EOF > ~/.local/share/applications/dro2-livery-painter.desktop
+[Desktop Entry]
+Type=Application
+Name=DRO2 Livery Painter
+Comment=Генератор ливрей для CarX Drift Racing Online 2
+Exec=$HOME/dro2_venv/bin/python $HOME/DRO2_Livery_Painter/livery_app.py
+Path=$HOME/DRO2_Livery_Painter
+Icon=${ICON_PATH:-applications-graphics}
+Terminal=false
+Categories=Graphics;Utility;
+EOF
+update-desktop-database ~/.local/share/applications/ 2>/dev/null || true
+'
+
 
 ```
 
