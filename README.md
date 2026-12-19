@@ -57,7 +57,7 @@ bash -c '
   Type=Application
   Name=DRO2 Livery Painter
   Comment=Генератор ливрей для CarX Drift Racing Online 2
-  Exec=$HOME/dro2_venv/bin/python /home/ipg/DRO2_Livery_Painter/livery_app.py
+  Exec=$HOME/dro2_venv/bin/python $HOME/DRO2_Livery_Painter/livery_app.py
   Path=$HOME/DRO2_Livery_Painter
   Icon=${ICON_PATH:-applications-graphics}
   Terminal=false
