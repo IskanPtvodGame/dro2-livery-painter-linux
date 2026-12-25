@@ -59,6 +59,73 @@ print("Patched cpu_engine.py successfully!")
 '
 ```
 
+### Step 4b. Patch `livery_app.py` so it finds the game folder on Linux
+
+`livery_app.py` looks for `Generated_Stickers` under the Windows `%USERPROFILE%` path, which doesn't exist on Linux — so "Copy to Generated_Stickers" ends up in the wrong place. Run this one-liner (works in `bash`, `zsh` and `fish` — no heredoc, no temporary files):
+
+```bash
+~/dro2_venv/bin/python -c '
+from pathlib import Path
+p = Path.home() / "DRO2_Livery_Painter/livery_app.py"
+s = p.read_text(encoding="utf-8")
+old = "GAME_DIR = Path(os.environ.get(\"USERPROFILE\", \"~\")) / \"AppData/LocalLow/CarX Technologies/CarX Drift Racing Online 2/Generated_Stickers\""
+if old in s:
+    s = s.replace(old, "GAME_DIR = None  # see find_game_dir() below", 1)
+    block = """
+# ---------------------------------------------------------------- paths (Linux/Proton + Windows)
+import glob as _glob
+
+APPID = "1826420"
+GAME_SUBDIR = "CarX Technologies/CarX Drift Racing Online 2"
+GAME_FOLDER = "Generated_Stickers"
+
+def _game_dir_candidates():
+    cands = []
+    up = os.environ.get("USERPROFILE")
+    if up:
+        cands.append(Path(up) / "AppData" / "LocalLow" / GAME_SUBDIR)
+    home = Path.home()
+    for sr in (home / ".steam" / "steam", home / ".local" / "share" / "Steam", home / "Steam"):
+        cands.append(sr / "steamapps" / "compatdata" / APPID / "pfx" / "drive_c" / "users" / "steamuser" / "AppData" / "LocalLow" / GAME_SUBDIR)
+    for pattern in ("/media/*/SteamLibrary", "/mnt/*/SteamLibrary", "/run/media/*/*/SteamLibrary"):
+        for lib in _glob.glob(pattern):
+            cands.append(Path(lib) / "steamapps" / "compatdata" / APPID / "pfx" / "drive_c" / "users" / "steamuser" / "AppData" / "LocalLow" / GAME_SUBDIR)
+    cands.append(home / "CarX_DRO2")
+    return cands
+
+def find_game_dir():
+    for c in _game_dir_candidates():
+        if c.exists():
+            return c
+    fb = Path.home() / "CarX_DRO2"
+    fb.mkdir(parents=True, exist_ok=True)
+    return fb
+
+GAME_DIR = find_game_dir() / GAME_FOLDER
+"""
+    s = s.replace("GAME_DIR = None  # see find_game_dir() below", "GAME_DIR = None  # see find_game_dir() below\n" + block, 1)
+    p.write_text(s, encoding="utf-8")
+    print("Patched livery_app.py: game paths now auto-detected (Windows + Proton/Steam).")
+else:
+    print("livery_app.py: already patched or GAME_DIR line not found.")
+'
+```
+
+What it does:
+- replaces the hardcoded `%USERPROFILE%/AppData/LocalLow/...` path with a search that checks:
+  1. native Windows (`%USERPROFILE%/AppData/LocalLow/...`);
+  2. Proton: `~/.steam/steam/steamapps/compatdata/1826420/pfx/drive_c/users/steamuser/AppData/LocalLow/...`;
+  3. other Steam libraries (`/media/*/SteamLibrary`, `/mnt/*/SteamLibrary`, `/run/media/*/*/SteamLibrary`);
+  4. fallback `~/CarX_DRO2/Generated_Stickers` (created if nothing found).
+- leaves `copy_to_game` untouched — **both JSON and PNG still go to `Generated_Stickers`**, as in the original.
+- safe to run twice (idempotent: if the old line is gone, it just prints a message).
+
+After that, "Copy to Generated_Stickers" in the app will place the file into:
+
+```
+~/.steam/steam/steamapps/compatdata/1826420/pfx/drive_c/users/steamuser/AppData/LocalLow/CarX Technologies/CarX Drift Racing Online 2/Generated_Stickers/
+```
+
 ### Step 5. Create an application menu shortcut
 Run this Python snippet (works identically in `bash`, `zsh`, and `fish` without escaping issues):
 
@@ -155,6 +222,73 @@ s = s.replace("flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRI
 p.write_text(s, encoding="utf-8")
 print("Patched cpu_engine.py successfully!")
 '
+```
+
+### Шаг 4b. Патч `livery_app.py` — поиск папки игры в Linux
+
+`livery_app.py` ищет `Generated_Stickers` по Windows-пути `%USERPROFILE%`, которого в Linux нет — из-за этого «Копировать в Generated_Stickers» кладёт файлы не туда. Выполните эту однострочную команду (одинаково работает в `bash`, `zsh` и `fish` — без heredoc и временных файлов):
+
+```bash
+~/dro2_venv/bin/python -c '
+from pathlib import Path
+p = Path.home() / "DRO2_Livery_Painter/livery_app.py"
+s = p.read_text(encoding="utf-8")
+old = "GAME_DIR = Path(os.environ.get(\"USERPROFILE\", \"~\")) / \"AppData/LocalLow/CarX Technologies/CarX Drift Racing Online 2/Generated_Stickers\""
+if old in s:
+    s = s.replace(old, "GAME_DIR = None  # см. find_game_dir() ниже", 1)
+    block = """
+# ---------------------------------------------------------------- paths (Linux/Proton + Windows)
+import glob as _glob
+
+APPID = "1826420"
+GAME_SUBDIR = "CarX Technologies/CarX Drift Racing Online 2"
+GAME_FOLDER = "Generated_Stickers"
+
+def _game_dir_candidates():
+    cands = []
+    up = os.environ.get("USERPROFILE")
+    if up:
+        cands.append(Path(up) / "AppData" / "LocalLow" / GAME_SUBDIR)
+    home = Path.home()
+    for sr in (home / ".steam" / "steam", home / ".local" / "share" / "Steam", home / "Steam"):
+        cands.append(sr / "steamapps" / "compatdata" / APPID / "pfx" / "drive_c" / "users" / "steamuser" / "AppData" / "LocalLow" / GAME_SUBDIR)
+    for pattern in ("/media/*/SteamLibrary", "/mnt/*/SteamLibrary", "/run/media/*/*/SteamLibrary"):
+        for lib in _glob.glob(pattern):
+            cands.append(Path(lib) / "steamapps" / "compatdata" / APPID / "pfx" / "drive_c" / "users" / "steamuser" / "AppData" / "LocalLow" / GAME_SUBDIR)
+    cands.append(home / "CarX_DRO2")
+    return cands
+
+def find_game_dir():
+    for c in _game_dir_candidates():
+        if c.exists():
+            return c
+    fb = Path.home() / "CarX_DRO2"
+    fb.mkdir(parents=True, exist_ok=True)
+    return fb
+
+GAME_DIR = find_game_dir() / GAME_FOLDER
+"""
+    s = s.replace("GAME_DIR = None  # см. find_game_dir() ниже", "GAME_DIR = None  # см. find_game_dir() ниже\n" + block, 1)
+    p.write_text(s, encoding="utf-8")
+    print("livery_app.py пропатчен: пути игры теперь определяются автоматически (Windows + Proton/Steam).")
+else:
+    print("livery_app.py: уже пропатчен или строка GAME_DIR не найдена.")
+'
+```
+
+Что делает:
+- заменяет захардкоженный путь `%USERPROFILE%/AppData/LocalLow/...` на поиск, который проверяет:
+  1. нативный Windows (`%USERPROFILE%/AppData/LocalLow/...`);
+  2. Proton: `~/.steam/steam/steamapps/compatdata/1826420/pfx/drive_c/users/steamuser/AppData/LocalLow/...`;
+  3. другие библиотеки Steam (`/media/*/SteamLibrary`, `/mnt/*/SteamLibrary`, `/run/media/*/*/SteamLibrary`);
+  4. fallback `~/CarX_DRO2/Generated_Stickers` (создаётся, если ничего не найдено).
+- `copy_to_game` не трогает — **и JSON, и PNG по-прежнему идут в `Generated_Stickers`**, как в оригинале.
+- безопасно запускать дважды (идемпотентно: если старой строки уже нет — просто печатает сообщение).
+
+После этого «Копировать в Generated_Stickers» будет класть файл в:
+
+```
+~/.steam/steam/steamapps/compatdata/1826420/pfx/drive_c/users/steamuser/AppData/LocalLow/CarX Technologies/CarX Drift Racing Online 2/Generated_Stickers/
 ```
 
 ### Шаг 5. Создание ярлыка в меню приложений
