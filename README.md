@@ -58,24 +58,33 @@ print("Patched cpu_engine.py successfully!")
 ```
 
 ### Step 5. Create an application menu shortcut
-Run the block below (wrapped in `bash -c` so it works identically in `bash`, `zsh`, and `fish`):
+Run this Python snippet (works identically in `bash`, `zsh`, and `fish` without escaping issues):
 
 ```bash
-bash -c '
-mkdir -p ~/.local/share/applications
-ICON_PATH=(find "HOME/DRO2_Livery_Painter/assets" -maxdepth 2 -type f  -iname "*.png" -o -iname "*.svg" -o -iname "*.ico"  | head -n 1)
-cat <<EOF > ~/.local/share/applications/dro2-livery-painter.desktop
-[Desktop Entry]
+~/dro2_venv/bin/python -c '
+from pathlib import Path
+import subprocess
+
+home = Path.home()
+app_dir = home / "DRO2_Livery_Painter"
+icons = [p for p in (app_dir / "assets").rglob("*") if p.suffix.lower() in (".png", ".svg", ".ico")]
+icon = str(icons[0]) if icons else "applications-graphics"
+
+desktop_dir = home / ".local/share/applications"
+desktop_dir.mkdir(parents=True, exist_ok=True)
+(desktop_dir / "dro2-livery-painter.desktop").write_text(f"""[Desktop Entry]
 Type=Application
 Name=DRO2 Livery Painter
 Comment=Livery generator for CarX Drift Racing Online 2
-Exec=\(HOME/dro2_venv/bin/python\)HOME/DRO2_Livery_Painter/livery_app.py
-Path=\$HOME/DRO2_Livery_Painter
-Icon=\${ICON_PATH:-applications-graphics}
+Exec={home}/dro2_venv/bin/python {app_dir}/livery_app.py
+Path={app_dir}
+Icon={icon}
 Terminal=false
 Categories=Graphics;Utility;
-EOF
-update-desktop-database ~/.local/share/applications/ 2>/dev/null || true
+""", encoding="utf-8")
+
+subprocess.run(["update-desktop-database", str(desktop_dir)], stderr=subprocess.DEVNULL)
+print("Shortcut created successfully!")
 '
 ```
 
@@ -139,25 +148,35 @@ print("Patched cpu_engine.py successfully!")
 ```
 
 ### Шаг 5. Создание ярлыка в меню приложений
-Выполните блок ниже (через `bash -c`, чтобы команда корректно отработала в `bash`, `zsh` и `fish`):
+Выполните этот скрипт на Python (он одинаково корректно сработает в `bash`, `zsh` и `fish` без проблем с экранированием):
 
 ```bash
-bash -c '
-mkdir -p ~/.local/share/applications
-ICON_PATH=(find "HOME/DRO2_Livery_Painter/assets" -maxdepth 2 -type f  -iname "*.png" -o -iname "*.svg" -o -iname "*.ico"  | head -n 1)
-cat <<EOF > ~/.local/share/applications/dro2-livery-painter.desktop
-[Desktop Entry]
+~/dro2_venv/bin/python -c '
+from pathlib import Path
+import subprocess
+
+home = Path.home()
+app_dir = home / "DRO2_Livery_Painter"
+icons = [p for p in (app_dir / "assets").rglob("*") if p.suffix.lower() in (".png", ".svg", ".ico")]
+icon = str(icons[0]) if icons else "applications-graphics"
+
+desktop_dir = home / ".local/share/applications"
+desktop_dir.mkdir(parents=True, exist_ok=True)
+(desktop_dir / "dro2-livery-painter.desktop").write_text(f"""[Desktop Entry]
 Type=Application
 Name=DRO2 Livery Painter
 Comment=Генератор ливрей для CarX Drift Racing Online 2
-Exec=\(HOME/dro2_venv/bin/python\)HOME/DRO2_Livery_Painter/livery_app.py
-Path=\$HOME/DRO2_Livery_Painter
-Icon=\${ICON_PATH:-applications-graphics}
+Exec={home}/dro2_venv/bin/python {app_dir}/livery_app.py
+Path={app_dir}
+Icon={icon}
 Terminal=false
 Categories=Graphics;Utility;
-EOF
-update-desktop-database ~/.local/share/applications/ 2>/dev/null || true
+""", encoding="utf-8")
+
+subprocess.run(["update-desktop-database", str(desktop_dir)], stderr=subprocess.DEVNULL)
+print("Shortcut created successfully!")
 '
 ```
+
 
 После этого **DRO2 Livery Painter** появится в меню приложений.
