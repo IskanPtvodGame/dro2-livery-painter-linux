@@ -1,18 +1,18 @@
 # Running DRO2 Livery Painter on Linux (CachyOS / Arch / SteamOS)
 
-English | Русский
+[English](#english) | [Русский](#русский)
 
 ## English
 
-Starting from version **1.1.0**, **DRO2 Livery Painter** replaced PyTorch/GPU rendering with a multi-threaded C# CPU engine (`LiveryEngine.exe`) paired with a Python GUI (`PySide6`). 
+Starting from version **1.1.0**, **DRO2 Livery Painter** replaced PyTorch/GPU rendering with a multi-threaded C# CPU engine (`LiveryEngine.exe`) paired with a Python GUI (`PySide6`).
 
 Because the Python UI runs natively on Linux while the rendering engine is a Windows executable (`LiveryEngine.exe`), running the app directly without patching will trigger a `"The generator's engine doesn't start"` error. Below is how to run the UI natively on Linux while seamlessly bridging `LiveryEngine.exe` through `wine`.
 
 ### Prerequisites
-Make sure `python` and `wine` are installed on your system (e.g., `sudo pacman -S python wine` on Arch/CachyOS).
+Make sure `python` and `wine` are installed on your system (e.g., `sudo pacman -S python wine` on Arch / CachyOS).
 
 ### Step 1. Unpack the application files
-1. Download the latest `DRO2LiveryPainter-Setup-<version>.exe` from [CarXTechnologies/DRO2-livery-painter](https://github.com/CarXTechnologies/DRO2-livery-painter/releases).
+1. Download the latest `DRO2LiveryPainter-Setup-<version>.exe` from [CarXTechnologies/DRO2-livery-painter Releases](https://github.com/CarXTechnologies/DRO2-livery-painter/releases).
 2. Run the installer once via **Steam** (Proton), **Faugus Launcher**, or `wine` to extract the files (keep the default install path).
 3. Close the program once installation finishes.
 
@@ -32,6 +32,8 @@ Open a terminal, clean any previous installation in `~/DRO2_Livery_Painter`, cop
   cp -r ~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/users/steamuser/AppData/Local/Programs/"DRO2 Livery Painter"/* ~/DRO2_Livery_Painter/ && \
   rm -rf ~/DRO2_Livery_Painter/python ~/DRO2_Livery_Painter/unins000.*
   ```
+
+*(After moving the files, you can delete the prefix and remove the entry from Steam/Faugus).*
 
 ### Step 3. Set up the native Python environment
 Create a lightweight `venv` and install the required packages (PyTorch is no longer needed as of v1.1):
@@ -88,6 +90,14 @@ print("Shortcut created successfully!")
 '
 ```
 
+**DRO2 Livery Painter** will now appear in your application menu.
+
+### Updating from v1.0.x
+If you previously installed v1.0.x with PyTorch and CUDA, you can free up ~4 GB of disk space by recreating the `venv` before running Step 3:
+```bash
+rm -rf ~/dro2_venv
+```
+
 ---
 
 ## Русский
@@ -100,7 +110,7 @@ print("Shortcut created successfully!")
 Убедитесь, что в системе установлены `python` и `wine` (для Arch / CachyOS: `sudo pacman -S python wine`).
 
 ### Шаг 1. Распаковка файлов из установщика
-1. Скачайте актуальный `.exe` установщик (`DRO2LiveryPainter-Setup-<версия>.exe`) со страницы релизов [CarXTechnologies/DRO2-livery-painter](https://github.com/CarXTechnologies/DRO2-livery-painter/releases).
+1. Скачайте актуальный `.exe` установщик (`DRO2LiveryPainter-Setup-<версия>.exe`) со страницы релизов [CarXTechnologies/DRO2-livery-painter Releases](https://github.com/CarXTechnologies/DRO2-livery-painter/releases).
 2. Запустите его один раз через **Steam** (с Proton), **Faugus Launcher** или обычный `wine` (путь установки внутри префикса оставьте по умолчанию).
 3. Дождитесь завершения установки и закройте окно программы.
 
@@ -121,7 +131,7 @@ print("Shortcut created successfully!")
   rm -rf ~/DRO2_Livery_Painter/python ~/DRO2_Livery_Painter/unins000.*
   ```
 
-*(После переноса префикс и запись в Steam/Faugus можно удалить).*
+*(После переноса сам префикс и запись в Steam/Faugus можно удалить).*
 
 ### Шаг 3. Установка нативного окружения Python
 Создайте виртуальное окружение `venv` и установите зависимости (тяжёлый PyTorch больше не нужен, установка займёт несколько секунд):
@@ -177,6 +187,4 @@ subprocess.run(["update-desktop-database", str(desktop_dir)], stderr=subprocess.
 print("Shortcut created successfully!")
 '
 ```
-
-
-После этого **DRO2 Livery Painter** появится в меню приложений.
+После этого DRO2 Livery Painter появится в меню приложений.
