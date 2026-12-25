@@ -1,55 +1,69 @@
 # Running DRO2 Livery Painter on Linux (CachyOS / Arch / SteamOS)
 
-[English](#english) | [Русский](#русский)
-
----
+English | Русский
 
 ## English
 
-Since **DRO2 Livery Painter** is written in Python (`PySide6` + `PyTorch`), attempting to convert your image under Wine/Proton will result in an error like this:
-`OSError: [WinError 126] The specified module could not be found. Error loading ...\torch\lib\shm.dll`.
+Starting from version **1.1.0**, **DRO2 Livery Painter** replaced PyTorch/GPU rendering with a multi-threaded C# CPU engine (`LiveryEngine.exe`) paired with a Python GUI (`PySide6`). 
 
-Instead of fighting Windows libraries in Proton, you can unpack the app once via the installer and then run it directly on native Linux—this way, it launches instantly and takes full advantage of your NVIDIA GPU (CUDA).
+Because the Python UI runs natively on Linux while the rendering engine is a Windows executable (`LiveryEngine.exe`), running the app directly without patching will trigger a `"The generator's engine doesn't start"` error. Below is how to run the UI natively on Linux while seamlessly bridging `LiveryEngine.exe` through `wine`.
 
-### Step 1. Unpack files from the installer
-1. Download the official `.exe` installer for *DRO2 Livery Painter* ([DRO2 Livery Painter](https://github.com/CarXTechnologies/DRO2-livery-painter))
-2. Run it via **Steam** (as a non-Steam game with Proton) or **Faugus Launcher**.
-3. Complete the installation (leave the installation path inside the prefix at its default) and close the app window.
+### Prerequisites
+Make sure `python` and `wine` are installed on your system (e.g., `sudo pacman -S python wine` on Arch/CachyOS).
 
-### Step 2. Move the app to your home directory
-Open a terminal and copy the program files from the prefix to `~/DRO2_Livery_Painter`, removing the bundled Windows Python:
+### Step 1. Unpack the application files
+1. Download the latest `DRO2LiveryPainter-Setup-<version>.exe` from [CarXTechnologies/DRO2-livery-painter](https://github.com/CarXTechnologies/DRO2-livery-painter/releases).
+2. Run the installer once via **Steam** (Proton), **Faugus Launcher**, or `wine` to extract the files (keep the default install path).
+3. Close the program once installation finishes.
 
-* **If installed via Faugus Launcher** *(replace `PREFIX_NAME` with your entry name, e.g., `default`)*:
+### Step 2. Move the files to your home folder
+Open a terminal, clean any previous installation in `~/DRO2_Livery_Painter`, copy the unpacked files, and remove the bundled Windows Python runtime:
+
+* **If installed via Faugus Launcher** *(replace `PREFIX_NAME` with your prefix folder, e.g. `default`)*:
   ```bash
-  mkdir -p ~/DRO2_Livery_Painter && \
+  rm -rf ~/DRO2_Livery_Painter && mkdir -p ~/DRO2_Livery_Painter && \
   cp -r ~/Faugus/PREFIX_NAME/drive_c/users/steamuser/AppData/Local/Programs/"DRO2 Livery Painter"/* ~/DRO2_Livery_Painter/ && \
   rm -rf ~/DRO2_Livery_Painter/python ~/DRO2_Livery_Painter/unins000.*
   ```
 
 * **If installed via Steam**:
   ```bash
-  mkdir -p ~/DRO2_Livery_Painter && \
+  rm -rf ~/DRO2_Livery_Painter && mkdir -p ~/DRO2_Livery_Painter && \
   cp -r ~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/users/steamuser/AppData/Local/Programs/"DRO2 Livery Painter"/* ~/DRO2_Livery_Painter/ && \
   rm -rf ~/DRO2_Livery_Painter/python ~/DRO2_Livery_Painter/unins000.*
   ```
 
-*(After moving the files, you can delete the prefix and remove the entry from Steam/Faugus).*
-
-### Step 3. Set up a native Python environment
-Create an isolated virtual environment (`venv`) and install the dependencies (PyTorch with NVIDIA CUDA support will be installed automatically):
+### Step 3. Set up the native Python environment
+Create a lightweight `venv` and install the required packages (PyTorch is no longer needed as of v1.1):
 
 ```bash
 python -m venv ~/dro2_venv && \
-~/dro2_venv/bin/pip install torch torchvision pillow numpy PySide6 scipy
+~/dro2_venv/bin/pip install numpy pillow PySide6_Essentials
 ```
 
-### Step 4. Create an application menu shortcut
-Run the block below (via `bash` so it works in any shell, including `fish` and `zsh`):
+### Step 4. Patch `cpu_engine.py` to run `LiveryEngine.exe` via Wine
+Run this snippet so the native Linux GUI launches `LiveryEngine.exe` through `wine` instead of failing on the `os.name != "nt"` check:
+
+```bash
+~/dro2_venv/bin/python -c '
+from pathlib import Path
+p = Path.home() / "DRO2_Livery_Painter/cpu_engine.py"
+s = p.read_text(encoding="utf-8")
+s = s.replace("if EXE is None or os.name != \"nt\":", "if EXE is None:")
+s = s.replace("subprocess.run([str(EXE)], capture_output=True, text=True, timeout=20,\n                              creationflags=subprocess.CREATE_NO_WINDOW)", "subprocess.run([\"wine\", str(EXE)], capture_output=True, text=True, timeout=20)")
+s = s.replace("flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS\n        p = subprocess.Popen([str(EXE), src, dst, *live], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=flags)", "p = subprocess.Popen([\"wine\", str(EXE), src, dst, *live], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)")
+p.write_text(s, encoding="utf-8")
+print("Patched cpu_engine.py successfully!")
+'
+```
+
+### Step 5. Create an application menu shortcut
+Run the block below (wrapped in `bash -c` so it works identically in `bash`, `zsh`, and `fish`):
 
 ```bash
 bash -c '
 mkdir -p ~/.local/share/applications
-ICON_PATH=\$(find ~/DRO2_Livery_Painter/assets -maxdepth 2 -type f  -iname "*.png" -o -iname "*.svg" -o -iname "*.ico"  | head -n 1)
+ICON_PATH=(find "HOME/DRO2_Livery_Painter/assets" -maxdepth 2 -type f  -iname "*.png" -o -iname "*.svg" -o -iname "*.ico"  | head -n 1)
 cat <<EOF > ~/.local/share/applications/dro2-livery-painter.desktop
 [Desktop Entry]
 Type=Application
@@ -65,63 +79,72 @@ update-desktop-database ~/.local/share/applications/ 2>/dev/null || true
 '
 ```
 
-**DRO2 Livery Painter** will now appear in your application menu.
-
-### Verifying GPU Support (NVIDIA CUDA)
-During unpacking via Wine/Proton, the installer might complain about "outdated drivers"—this is normal due to emulation. To verify that your GPU is properly detected on native Linux, run:
-
-```bash
-~/dro2_venv/bin/python -c "import torch; print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'Not found')"
-```
-
 ---
 
 ## Русский
 
-Поскольку **DRO2 Livery Painter** написан на Python (`PySide6` + `PyTorch`), при попытке конвертировать ваше изображение программа выдаст ошибку по типу этой:
-`OSError: [WinError 126] Модуль не найден. Error loading ...\torch\lib\shm.dll`.
+Начиная с версии **1.1.0**, разработчики **DRO2 Livery Painter** полностью отказались от PyTorch и видеокарты в пользу многопоточного движка на C# (`LiveryEngine.exe`), оставив интерфейс на Python (`PySide6`).
 
-Чтобы не бороться с Windows-библиотеками в Proton, программу можно один раз распаковать через установщик, а затем запускать напрямую в нативном Linux - так она работает мгновенно и полноценно использует видеокарту NVIDIA (CUDA).
+Поскольку оболочка запускается в нативном Linux, а сам движок генерации остался Windows-файлом (`LiveryEngine.exe`), без правки программа выдаст ошибку *«Движок генератора не запускается»*. Ниже — актуальная инструкция по нативному запуску интерфейса в Linux с пробросом `LiveryEngine.exe` через `wine`.
+
+### Что понадобится
+Убедитесь, что в системе установлены `python` и `wine` (для Arch / CachyOS: `sudo pacman -S python wine`).
 
 ### Шаг 1. Распаковка файлов из установщика
-1. Скачайте официальный `.exe` установщик *DRO2 Livery Painter* ([DRO2 Livery Painter](https://github.com/CarXTechnologies/DRO2-livery-painter))
-2. Запустите его через **Steam** (как стороннюю игру с Proton) или **Faugus Launcher**.
-3. Пройдите установку до конца (путь внутри префикса оставьте по умолчанию) и закройте окно программы.
+1. Скачайте актуальный `.exe` установщик (`DRO2LiveryPainter-Setup-<версия>.exe`) со страницы релизов [CarXTechnologies/DRO2-livery-painter](https://github.com/CarXTechnologies/DRO2-livery-painter/releases).
+2. Запустите его один раз через **Steam** (с Proton), **Faugus Launcher** или обычный `wine` (путь установки внутри префикса оставьте по умолчанию).
+3. Дождитесь завершения установки и закройте окно программы.
 
 ### Шаг 2. Перенос программы в домашнюю папку
-Откройте терминал и перенесите файлы программы из префикса в `~/DRO2_Livery_Painter`, удалив ненужный Windows-Python:
+Откройте терминал, очистите старую папку (если обновляетесь с прошлой версии), скопируйте новые файлы в `~/DRO2_Livery_Painter` и удалите встроенный Windows-Python:
 
 * **Если ставили через Faugus Launcher** *(замените `ИМЯ_ПРЕФИКСА` на имя вашей записи, например `default`)*:
   ```bash
-  mkdir -p ~/DRO2_Livery_Painter && \
+  rm -rf ~/DRO2_Livery_Painter && mkdir -p ~/DRO2_Livery_Painter && \
   cp -r ~/Faugus/ИМЯ_ПРЕФИКСА/drive_c/users/steamuser/AppData/Local/Programs/"DRO2 Livery Painter"/* ~/DRO2_Livery_Painter/ && \
   rm -rf ~/DRO2_Livery_Painter/python ~/DRO2_Livery_Painter/unins000.*
   ```
 
 * **Если ставили через Steam**:
   ```bash
-  mkdir -p ~/DRO2_Livery_Painter && \
+  rm -rf ~/DRO2_Livery_Painter && mkdir -p ~/DRO2_Livery_Painter && \
   cp -r ~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/users/steamuser/AppData/Local/Programs/"DRO2 Livery Painter"/* ~/DRO2_Livery_Painter/ && \
   rm -rf ~/DRO2_Livery_Painter/python ~/DRO2_Livery_Painter/unins000.*
   ```
 
-*(После переноса сам префикс и запись в Steam/Faugus можно удалить).*
+*(После переноса префикс и запись в Steam/Faugus можно удалить).*
 
 ### Шаг 3. Установка нативного окружения Python
-Создайте изолированное виртуальное окружение `venv` и установите зависимости (PyTorch с поддержкой NVIDIA CUDA подтянется автоматически):
+Создайте виртуальное окружение `venv` и установите зависимости (тяжёлый PyTorch больше не нужен, установка займёт несколько секунд):
 
 ```bash
 python -m venv ~/dro2_venv && \
-~/dro2_venv/bin/pip install torch torchvision pillow numpy PySide6 scipy
+~/dro2_venv/bin/pip install numpy pillow PySide6_Essentials
 ```
 
-### Шаг 4. Создание ярлыка в меню приложений
-Выполните блок ниже (через `bash`, чтобы сработало в любой оболочке, включая `fish` и `zsh`):
+### Шаг 4. Патч `cpu_engine.py` для запуска движка через Wine
+Выполните команду ниже — она научит нативный интерфейс запускать `LiveryEngine.exe` через `wine` и уберёт проверку `os.name != "nt"`:
+
+```bash
+~/dro2_venv/bin/python -c '
+from pathlib import Path
+p = Path.home() / "DRO2_Livery_Painter/cpu_engine.py"
+s = p.read_text(encoding="utf-8")
+s = s.replace("if EXE is None or os.name != \"nt\":", "if EXE is None:")
+s = s.replace("subprocess.run([str(EXE)], capture_output=True, text=True, timeout=20,\n                              creationflags=subprocess.CREATE_NO_WINDOW)", "subprocess.run([\"wine\", str(EXE)], capture_output=True, text=True, timeout=20)")
+s = s.replace("flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS\n        p = subprocess.Popen([str(EXE), src, dst, *live], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=flags)", "p = subprocess.Popen([\"wine\", str(EXE), src, dst, *live], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)")
+p.write_text(s, encoding="utf-8")
+print("Patched cpu_engine.py successfully!")
+'
+```
+
+### Шаг 5. Создание ярлыка в меню приложений
+Выполните блок ниже (через `bash -c`, чтобы команда корректно отработала в `bash`, `zsh` и `fish`):
 
 ```bash
 bash -c '
 mkdir -p ~/.local/share/applications
-ICON_PATH=\$(find ~/DRO2_Livery_Painter/assets -maxdepth 2 -type f  -iname "*.png" -o -iname "*.svg" -o -iname "*.ico"  | head -n 1)
+ICON_PATH=(find "HOME/DRO2_Livery_Painter/assets" -maxdepth 2 -type f  -iname "*.png" -o -iname "*.svg" -o -iname "*.ico"  | head -n 1)
 cat <<EOF > ~/.local/share/applications/dro2-livery-painter.desktop
 [Desktop Entry]
 Type=Application
@@ -138,10 +161,3 @@ update-desktop-database ~/.local/share/applications/ 2>/dev/null || true
 ```
 
 После этого **DRO2 Livery Painter** появится в меню приложений.
-
-### Проверка работы видеокарты (NVIDIA CUDA)
-При распаковке через Wine/Proton установщик может жаловаться на «устаревшие драйверы» — это особенность эмуляции. Чтобы убедиться, что в нативном Linux видеокарта подхватилась корректно, выполните:
-
-```bash
-~/dro2_venv/bin/python -c "import torch; print('CUDA доступна:', torch.cuda.is_available()); print('Видеокарта:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'Не найдена')"
-```
